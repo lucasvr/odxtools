@@ -4,16 +4,16 @@ import logging
 import sys
 from typing import cast
 
-import InquirerPy.prompt as IP_prompt
+import InquirerPy
 
 from ..complexdop import ComplexDop
 from ..database import Database
 from ..dataobjectproperty import DataObjectProperty
-from ..diaglayer import DiagLayer
+from ..diaglayers.diaglayer import DiagLayer
 from ..diagservice import DiagService
 from ..dopbase import DopBase
 from ..exceptions import odxraise, odxrequire
-from ..hierarchyelement import HierarchyElement
+from ..diaglayers.hierarchyelement import HierarchyElement
 from ..odxlink import resolve_snref
 from ..odxtypes import AtomicOdxType, DataType, ParameterValueDict
 from ..parameters.matchingrequestparameter import MatchingRequestParameter
@@ -100,7 +100,7 @@ def prompt_single_parameter_value(parameter: Parameter) -> AtomicOdxType | None:
             choices.append(cdv.compu_const)
         param_prompt[0]["choices"] = choices
 
-    answer = IP_prompt(param_prompt)
+    answer = InquirerPy.prompt(param_prompt)
     if answer.get(parameter.short_name) == "" and not parameter.is_required:
         return None
     elif parameter.physical_type.base_data_type is not None:
@@ -131,7 +131,7 @@ def encode_message_interactively(codec: Request | Response,
             "filter":
                 lambda input: _convert_string_to_bytes(input),
         }]
-        answer = IP_prompt(answered_request_prompt)
+        answer = InquirerPy.prompt(answered_request_prompt)
         answered_request = cast(bytes, answer.get("request"))
         print(f"Input interpretation as list: {list(answered_request)}")
 
@@ -159,7 +159,7 @@ def encode_message_interactively(codec: Request | Response,
                 "message": f"Do you want to encode a message? [y/n]",
                 "choices": ["yes", "no"],
             }]
-            answer = IP_prompt(encode_message_prompt)
+            answer = InquirerPy.prompt(encode_message_prompt)
             if answer.get("yes_no_prompt") == "no":
                 return
 
@@ -292,7 +292,7 @@ def browse(odxdb: Database) -> None:
             "message": "Select a Variant.",
             "choices": list(dl_names) + ["[exit]"],
         }]
-        answer = IP_prompt(selection)
+        answer = InquirerPy.prompt(selection)
         if answer.get("variant") == "[exit]":
             return
 
@@ -303,12 +303,12 @@ def browse(odxdb: Database) -> None:
         assert isinstance(variant, DiagLayer)
 
         if isinstance(variant, HierarchyElement):
-            if (rx_id := variant.get_receive_id()) is not None:
+            if (rx_id := variant.get_can_receive_id()) is not None:
                 recv_id = hex(rx_id)
             else:
                 recv_id = "None"
 
-            if (tx_id := variant.get_send_id()) is not None:
+            if (tx_id := variant.get_can_send_id()) is not None:
                 send_id = hex(tx_id)
             else:
                 send_id = "None"
@@ -331,7 +331,7 @@ def browse(odxdb: Database) -> None:
                     f"The variant {variant.short_name} offers the following services. Select one!",
                 "choices": [s.short_name for s in services] + ["[back]"],
             }]
-            answer = IP_prompt(selection)
+            answer = InquirerPy.prompt(selection)
             if answer.get("service") == "[back]":
                 break
 
@@ -366,7 +366,7 @@ def browse(odxdb: Database) -> None:
                     "short": f"Negative response: {nr.short_name}",
                 } for nr in service.negative_responses] + ["[back]"],  # type: ignore
             }]
-            answer = IP_prompt(selection)
+            answer = InquirerPy.prompt(selection)
             if answer.get("message_type") == "[back]":
                 continue
 
