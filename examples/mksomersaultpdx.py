@@ -4,7 +4,7 @@
 import argparse
 
 import odxtools
-from examples import somersaultecu
+import somersaultecu
 
 argparser = argparse.ArgumentParser(
     description="\n".join([

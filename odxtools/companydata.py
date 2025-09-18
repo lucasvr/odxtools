@@ -46,8 +46,9 @@ class CompanyData(IdentifiableElement):
     def _build_odxlinks(self) -> dict[OdxLinkId, Any]:
         result = {self.odx_id: self}
 
-        for tm in self.team_members:
-            result.update(tm._build_odxlinks())
+        if self.team_members is not None:
+            for tm in self.team_members:
+                result.update(tm._build_odxlinks())
 
         if self.company_specific_info:
             result.update(self.company_specific_info._build_odxlinks())
@@ -55,15 +56,17 @@ class CompanyData(IdentifiableElement):
         return result
 
     def _resolve_odxlinks(self, odxlinks: OdxLinkDatabase) -> None:
-        for tm in self.team_members:
-            tm._resolve_odxlinks(odxlinks)
+        if self.team_members is not None:
+            for tm in self.team_members:
+                tm._resolve_odxlinks(odxlinks)
 
         if self.company_specific_info:
             self.company_specific_info._resolve_odxlinks(odxlinks)
 
     def _resolve_snrefs(self, context: SnRefContext) -> None:
-        for tm in self.team_members:
-            tm._resolve_snrefs(context)
+        if self.team_members is not None:
+            for tm in self.team_members:
+                tm._resolve_snrefs(context)
 
         if self.company_specific_info:
             self.company_specific_info._resolve_snrefs(context)

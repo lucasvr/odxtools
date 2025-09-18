@@ -94,11 +94,27 @@ def prompt_single_parameter_value(parameter: Parameter) -> AtomicOdxType | None:
 
     if (dop := getattr(parameter, "dop", None)) and \
        (compu_method := getattr(dop, "compu_method", None)):
-        scales = compu_method.internal_to_phys
-        choices = [scale.compu_const for scale in scales if scale is not None]
-        if (cdv := compu_method.compu_default_value) is not None:
-            choices.append(cdv.compu_const)
-        param_prompt[0]["choices"] = choices
+        citp = getattr(compu_method, "compu_internal_to_phys", None)
+        if citp is not None:
+            # Build string choices from COMPU-SCALES constants (prefer VT over V)
+            choices: list[str] = []
+            for scale in getattr(citp, "compu_scales", []) or []:
+                compu_const = getattr(scale, "compu_const", None)
+                if compu_const is None:
+                    continue
+                if compu_const.vt is not None:
+                    choices.append(compu_const.vt)
+                elif compu_const.v is not None:
+                    choices.append(compu_const.v)
+            # Include default value if present
+            cdv = getattr(citp, "compu_default_value", None)
+            if cdv is not None:
+                if cdv.vt is not None:
+                    choices.append(cdv.vt)
+                elif cdv.v is not None:
+                    choices.append(cdv.v)
+            if choices:
+                param_prompt[0]["choices"] = choices
 
     answer = InquirerPy.prompt(param_prompt)
     if answer.get(parameter.short_name) == "" and not parameter.is_required:
